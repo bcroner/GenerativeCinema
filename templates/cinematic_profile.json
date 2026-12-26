@@ -1,0 +1,14 @@
+{
+  "profile_id": "neon_orbital_thriller_01",
+  "genre": "Sci-Fi Noir",
+  "target_resolution": "3840x2160",
+  "hdr_format": "HDR10",
+  "audio_layout": "9.1_spatial_passthrough",
+  "narrative_constraints": {
+    "num_variables": 3,
+    "clauses": [,
+      [-1, 2, 2],
+      [1, 1, 1]
+    ]
+  }
+}
