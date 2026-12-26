@@ -1,57 +1,52 @@
 # GenerativeCinema
 
-Generative Cinema (GC) - Automatic and custom generation of unique, novel streaming movies based on direct user taste profiling. By utilizing a high-performance bare-metal execution architecture, GC shifts the financial burden of streaming entirely to a one-time upfront hardware layer, making continuous media consumption dramatically more affordable.
+**Dynamic 3SAT Narrative Consistency Engine, 9.1 Spatial Audio Renderer & Live HLS Streaming Server**
 
-Licensed under the permissive **MIT License**.
+`GenerativeCinema` generates real-time, logically consistent streaming cinema manifests on local hardware—eliminating heavy cloud rendering costs by pairing a C++20 DPLL 3SAT narrative solver and 9.1-channel spatial audio renderer with a lightweight Android / Fire TV endpoint player (`PlaybackEngine.java`).
 
-## System Architecture Overview
+---
 
-Traditional streaming networks rely on static, cloud-hosted content delivery infrastructure that incurs massive licensing overhead and scaling costs. Generative Cinema replaces pre-rendered media catalogs with a real-time, logic-driven production engine. 
+## System Architecture
 
-The framework is divided into two primary environments:
+### 1. The C++20 Server Pipeline (`server/`)
+* **Narrative Consistency Bridge (`server/include/solver_bridge.hpp`):** Translates plot milestones and character constraints into propositional logic clauses solved via a fast DPLL 3SAT engine to guarantee contradiction-free world states.
+* **Asset Curator (`server/include/asset_curator.hpp`):** Maps verified truth assignments onto 3D environment meshes, HDR10 lighting LUTs, weather profiles, and character wardrobe states.
+* **Geometry Audio Renderer (`server/include/audio_renderer.hpp`):** Synthesizes 9.1-channel spatial audio bed gains (`L, R, C, LFE, Ls, Rs, Lrs, Rrs, Lw, Rw`) from 3D virtual coordinates.
+* **Live HLS Streaming Server (`server/src/main.cpp`):** Serves dynamically updating `.m3u8` HLS playlists over HTTP (`--serve 8080`) with incrementing `#EXT-X-MEDIA-SEQUENCE` and real-time spatial audio panning.
 
-### 1. The Server Pipeline (The Brains Tier)
-The server operates on bare-metal hardware clusters running automated R&D tasks 24/7. It is composed of three interconnected open-source engine components:
-*   **The Narrative Consistency Bridge (`server/src/solver_bridge.cpp`):** Translates dynamic plot lines, character properties, and dramatic milestones into standard propositional logic variables. It maps these inputs straight to your core parallelized **3SAT solver** loop to verify that branching paths retain 100% world-state consistency without logical contradictions.
-*   **The Asset Curator (`server/src/asset_curator.cpp`):** Functions as the automated director. It maps the verified variable arrays from the logic solver to a scientific inventory, dynamically extracting, hot-swapping, and loading made-to-measure 3D environment components, asset meshes, and physics profiles on the fly.
-*   **The Geometry Audio Renderer (`server/src/audio_renderer.cpp`):** Calculates delta distances and vector coordinates across virtual 3D spaces to procedurally synthesize native, immersive **9.1 channel spatial audio** bitstreams.
+### 2. The Lightweight Client Player (`client/android/`)
+* **Playback Engine (`client/android/app/src/main/java/com/gc/player/PlaybackEngine.java`):** Lightweight Android / Amazon Fire TV client that fetches live `.m3u8` manifests and passes raw spatial audio bitstreams directly over HDMI.
 
-### 2. The Client Player (The Endpoint Tier)
-**File:** `client/android/app/src/main/java/com/gc/player/PlaybackEngine.java`
+---
 
-The consumer-facing application is engineered to be exceptionally lightweight, optimized for consumer sticks and platforms like the **Amazon Fire TV Cube (3rd Gen)** and **vSeeBox v6 Max**. The client contains zero heavy rendering logic; it connects to your server's custom streaming manifests and enforces strict, raw HDMI bitstream passthrough to pass spatial audio objects directly to home theater AV receivers.
-
-## Repository Layout
-
-*   `server/include/`: Header definitions for the narrative bridge, curator, and spatial audio layers.
-*   `server/src/`: Core C++ pipeline files, including the main HLS stream segment compiler.
-*   `client/android/`: Native Android project configurations and Java playback engines.
-*   `templates/cinematic_profile.json`: The AGI manifest schema for custom genre, mood, and asset generation.
-
-## Compiling the Server Backend
-
-The server environment uses CMake for fast, dependency-free optimization compilation:
+## Build, Test & Live HLS Streaming
 
 ```bash
-mkdir build && cd build
-cmake ..
-make
-./generative_cinema_server
+# 1. Build the C++20 server & run self-test
+mkdir -p build && cd build
+cmake .. -DCMAKE_BUILD_TYPE=Release
+cmake --build . -j
+./generative_cinema_server --self-test
+
+# 2. Start the live HTTP HLS streaming server on port 8080
+./generative_cinema_server --serve 8080
 ```
 
-## Compiling the Client Player
-
-To build the client player path on your local development machine:
+In a second terminal, fetch live streaming manifests from the server:
 
 ```bash
-# Force the creation of nested package structures cleanly
-mkdir -p client/android/app/src/main/java/com/gc/player
-
-# Execute native Android Gradle tasks to generate the client APK
-cd client/android/
-./gradlew assembleDebug
+curl -i http://localhost:8080/stream.m3u8
 ```
+
+### Compiling the Android Client (`PlaybackEngine.java`)
+
+```bash
+mkdir -p build/java_classes
+javac -d build/java_classes client/android/app/src/main/java/com/gc/player/PlaybackEngine.java
+```
+
+---
 
 ## License
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+Licensed under the **AGPL-3.0 License** — see `LICENSE` for details.
