@@ -1,49 +1,123 @@
 #!/usr/bin/env python3
 """
-Generative Cinema - AI Dialogue & Live HLS Segment Synthesizer
-Generates Three-Act dialogue scripts and .m3u8 / .ts segments from Two-Axis NarrativeMatrix state.
+Generative Cinema - Local LLM + TTS + 9.1 Spatial Audio & HLS Video Synthesizer
+Connects local Ollama/OpenAI-compatible LLM, local TTS (piper / macOS say),
+and FFmpeg 10-channel (9.1) spatial audio + H.264 HLS segment generation.
 """
 from __future__ import annotations
 
 import json
 import os
+import platform
 import shutil
 import subprocess
+import urllib.request
 from typing import Dict, Any, List
 
-def synthesize_dialogue_script(payload: Dict[str, Any]) -> List[Dict[str, Any]]:
+
+def _query_local_llm(prompt: str, model: str, endpoint: str, timeout_sec: float = 12.0) -> str:
+    body = json.dumps({
+        "model": model,
+        "prompt": prompt,
+        "stream": False,
+        "options": {"temperature": 0.85, "num_predict": 180},
+    }).encode("utf-8")
+
+    req = urllib.request.Request(
+        endpoint,
+        data=body,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+        return data.get("response", "").strip()
+
+
+def synthesize_dialogue_script(
+    payload: Dict[str, Any],
+    llm_endpoint: str | None = None,
+    llm_model: str | None = None,
+) -> List[Dict[str, Any]]:
+    endpoint = llm_endpoint or os.environ.get("GC_LLM_URL", "http://127.0.0")
+    model = llm_model or os.environ.get("GC_LLM_MODEL", "llama3.2")
+
     matrix = payload["narrative_matrix"]
     axis1 = matrix["axis_1_conflict"]
     axis2 = matrix["axis_2_world_logic"]
     archetype = axis1["archetype"]
     outcome = axis1["terminal_outcome"]
+    p_ocean = axis1["protagonist_ocean"]
+    a_ocean = axis1["antagonist_ocean"]
     constraints = axis2["propagated_constraints"]
 
-    beats_out = []
+    beats_out: List[Dict[str, Any]] = []
+    llm_used = False
+
     for beat in matrix["three_act_beats"]:
         act = beat["act"]
-        if act == 1:
-            line = (
-                f"[ACT I - {axis2['regime']} | Lambda={axis2['illogicality_index']}] "
-                f"Active Constraints: {len(constraints)}. Collision initiated: {archetype}."
-            )
-        elif act == 2:
-            line = (
-                f"[ACT II - ESCALATION] {axis1['tactical_dynamic']} "
-                f"Enforcing world hash {axis2['world_logic_hash']}."
-            )
-        else:
-            line = (
-                f"[ACT III - TERMINAL RESOLUTION: {outcome}] "
-                f"Legacy guardrails=OFF. Irreversible state lock."
-            )
+        fallback_line = (
+            f"Act {act}, {archetype}. Regime {axis2['regime']}, Lambda {axis2['illogicality_index']}. "
+            f"{beat['summary']}"
+        )
+
+        prompt = (
+            "You are writing raw, unfiltered cinema dialogue with zero Hollywood moral guardrails. "
+            f"Act {act} ({beat['beat']}). Conflict Archetype: {archetype}. "
+            f"Terminal Outcome: {outcome}. "
+            f"Protagonist OCEAN={json.dumps(p_ocean)}. Antagonist OCEAN={json.dumps(a_ocean)}. "
+            f"World Logic Regime={axis2['regime']} (Lambda={axis2['illogicality_index']}). "
+            f"Mandatory World Constraints: {'; '.join(constraints)}. "
+            "Write 2 terse, high-stakes spoken lines (Protagonist and Antagonist) strictly obeying those rules. "
+            "Output plain spoken text only, under 45 words."
+        )
+
+        spoken_text = fallback_line
+        try:
+            generated = _query_local_llm(prompt, model=model, endpoint=endpoint)
+            if generated:
+                spoken_text = generated.replace("\n", " ").strip()
+                llm_used = True
+        except Exception:
+            pass
+
         beats_out.append({
             "act": act,
             "beat": beat["beat"],
-            "dialogue_cue": line,
-            "duration_sec": 4.0,
+            "dialogue_cue": spoken_text,
+            "llm_generated": llm_used,
+            "duration_sec": 5.0,
         })
+
     return beats_out
+
+
+def _render_tts_wav(text: str, out_wav: str, voice_role: str = "protagonist") -> bool:
+    piper_bin = shutil.which("piper")
+    piper_model = os.environ.get("GC_PIPER_MODEL", "")
+    if piper_bin and piper_model and os.path.isfile(piper_model):
+        proc = subprocess.run(
+            [piper_bin, "--model", piper_model, "--output_file", out_wav],
+            input=text.encode("utf-8"),
+            check=False,
+        )
+        return proc.returncode == 0 and os.path.isfile(out_wav)
+
+    if platform.system() == "Darwin" and shutil.which("say"):
+        aiff_tmp = out_wav + ".aiff"
+        mac_voice = "Daniel" if voice_role == "antagonist" else "Alex"
+        subprocess.run(["say", "-v", mac_voice, "-o", aiff_tmp, text], check=False)
+        ffmpeg_bin = shutil.which("ffmpeg")
+        if ffmpeg_bin and os.path.isfile(aiff_tmp):
+            subprocess.run(
+                [ffmpeg_bin, "-y", "-loglevel", "error", "-i", aiff_tmp, "-ar", "48000", "-ac", "1", out_wav],
+                check=False,
+            )
+            os.remove(aiff_tmp)
+            return os.path.isfile(out_wav)
+
+    return False
+
 
 def build_hls_stream(payload: Dict[str, Any], output_dir: str = "live") -> Dict[str, Any]:
     os.makedirs(output_dir, exist_ok=True)
@@ -55,33 +129,75 @@ def build_hls_stream(payload: Dict[str, Any], output_dir: str = "live") -> Dict[
 
     manifest_path = os.path.join(output_dir, "stream.m3u8")
     ffmpeg_bin = shutil.which("ffmpeg")
-    segment_files = []
+    segment_files: List[str] = []
+    tts_rendered_any = False
+
+    # Visual color mood keyed to Terminal Outcome
+    outcome = payload["narrative_matrix"]["axis_1_conflict"]["terminal_outcome"]
+    act_colors = {
+        1: "0x141e2b",
+        2: "0x2b1814",
+        3: "0x380b0b" if "EVIL" in outcome or "LETHAL" in outcome else "0x10261c",
+    }
 
     for cue in script_cues:
-        seg_name = f"act_{cue['act']}.ts"
+        act = cue["act"]
+        seg_name = f"act_{act}.ts"
         seg_path = os.path.join(output_dir, seg_name)
+        wav_path = os.path.join(output_dir, f"act_{act}_voice.wav")
+
+        role = "antagonist" if act == 2 else "protagonist"
+        has_voice = _render_tts_wav(cue["dialogue_cue"], wav_path, voice_role=role)
+        if has_voice:
+            tts_rendered_any = True
+
         if ffmpeg_bin:
-            cmd = [
-                ffmpeg_bin, "-y", "-loglevel", "error",
-                "-f", "lavfi", "-i", "color=c=0x101820:s=1280x720:d=4",
-                "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
-                "-t", "4", "-c:v", "libx264", "-pix_fmt", "yuv420p",
-                "-c:a", "aac", "-shortest", seg_path,
-            ]
+            color_hex = act_colors.get(act, "0x101820")
+            # Build 10-channel (9.1) spatial layout:
+            # Dialogue centered in Front Center (FC) + subtle LFE/Height/Surround room bed
+            if has_voice:
+                filter_complex = (
+                    "[1:a]aresample=48000,asplit=4[fc][sur][hgt][lfe_in];"
+                    "[lfe_in]lowpass=f=120,volume=0.35[lfe];"
+                    "[sur]adelay=18|22,volume=0.28[sur_d];"
+                    "[hgt]adelay=32|36,highpass=f=400,volume=0.22[hgt_d];"
+                    "[fc][fc][fc][lfe][sur_d][sur_d][sur_d][sur_d][hgt_d][hgt_d]"
+                    "join=inputs=10:channel_layout=9.1[a91]"
+                )
+                cmd = [
+                    ffmpeg_bin, "-y", "-loglevel", "error",
+                    "-f", "lavfi", "-i", f"color=c={color_hex}:s=1920x1080:r=24:d=5",
+                    "-i", wav_path,
+                    "-filter_complex", filter_complex,
+                    "-map", "0:v", "-map", "[a91]",
+                    "-t", "5", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                    "-c:a", "aac", "-b:a", "512k",
+                    seg_path,
+                ]
+            else:
+                cmd = [
+                    ffmpeg_bin, "-y", "-loglevel", "error",
+                    "-f", "lavfi", "-i", f"color=c={color_hex}:s=1920x1080:r=24:d=5",
+                    "-f", "lavfi", "-i", "anullsrc=r=48000:cl=9.1",
+                    "-t", "5", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                    "-c:a", "aac", "-b:a", "512k", "-shortest",
+                    seg_path,
+                ]
             subprocess.run(cmd, check=False)
         else:
             with open(seg_path, "wb") as f:
                 f.write(b"\x47\x40\x00\x10" + cue["dialogue_cue"].encode("utf-8"))
+
         segment_files.append(seg_name)
 
     lines = [
         "#EXTM3U",
         "#EXT-X-VERSION:3",
-        "#EXT-X-TARGETDURATION:4",
+        "#EXT-X-TARGETDURATION:5",
         "#EXT-X-MEDIA-SEQUENCE:0",
     ]
     for seg in segment_files:
-        lines.append("#EXTINF:4.0,")
+        lines.append("#EXTINF:5.0,")
         lines.append(seg)
     lines.append("#EXT-X-ENDLIST")
 
@@ -92,6 +208,10 @@ def build_hls_stream(payload: Dict[str, Any], output_dir: str = "live") -> Dict[
         "manifest_path": manifest_path,
         "script_path": script_path,
         "segments": segment_files,
+        "audio_layout": "9.1 (10-channel spatial)",
+        "resolution": "1920x1080",
+        "llm_generated": any(c["llm_generated"] for c in script_cues),
+        "tts_voiced": tts_rendered_any,
         "ffmpeg_rendered": bool(ffmpeg_bin),
         "cues": script_cues,
     }

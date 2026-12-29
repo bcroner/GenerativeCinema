@@ -216,6 +216,8 @@ def main() -> None:
         default=None,
         help="Override terminal outcome",
     )
+    parser.add_argument("--llm-url", type=str, default="http://127.0.0", help="Local LLM endpoint URL")
+    parser.add_argument("--llm-model", type=str, default="llama3.2", help="Local LLM model name")
     parser.add_argument(
         "--axiom",
         action="append",
@@ -223,6 +225,8 @@ def main() -> None:
         help="Inject world axiom as 'PREMISE|RULE1;RULE2' (repeatable)",
     )
     args = parser.parse_args()
+    os.environ["GC_LLM_URL"] = args.llm_url
+    os.environ["GC_LLM_MODEL"] = args.llm_model
 
     preset = PRESETS[args.preset]
     protag = parse_ocean(args.protagonist_ocean) if args.protagonist_ocean else preset["protagonist"]
