@@ -9,6 +9,7 @@ from dataclasses import asdict
 import json
 import time
 from typing import Dict, Any
+from arc_permuter import build_big_arch_permutation
 from narrative_matrix import (
     TwoAxisNarrativeEngine,
     OceanVector,
@@ -25,6 +26,8 @@ def build_scene_payload(
     axioms: list[WorldAxiom],
     forced_outcome: TerminalOutcome | None = None,
     hls_manifest_url: str = "http://localhost:8080/live/stream.m3u8",
+    arc_seed: int | None = None,
+    forbid_hero_win: bool = True,
 ) -> Dict[str, Any]:
     engine = TwoAxisNarrativeEngine(legacy_moral_guardrails=False)
     matrix_state = engine.generate_three_act_plan(
@@ -35,6 +38,18 @@ def build_scene_payload(
         forced_outcome=forced_outcome,
     )
 
+    arch_perm = build_big_arch_permutation(
+        protag_ocean=matrix_state.axis_1_conflict["protagonist_ocean"],
+        antag_ocean=matrix_state.axis_1_conflict["antagonist_ocean"],
+        seed=arc_seed,
+        forbid_hero_win=forbid_hero_win,
+    )
+    matrix_dict = asdict(matrix_state)
+    matrix_dict["big_arch_permutation"] = asdict(arch_perm)
+    matrix_dict["three_act_beats"][0]["summary"] = arch_perm.act_1_directive
+    matrix_dict["three_act_beats"][1]["summary"] = arch_perm.act_2_directive
+    matrix_dict["three_act_beats"][2]["summary"] = arch_perm.act_3_directive
+
     return {
         "schema_version": "2.0.0-two-axis",
         "scene_id": scene_id,
@@ -44,9 +59,11 @@ def build_scene_payload(
             "audio_channels": "9.1",
             "gcc_interactive_ready": True,
         },
-        "narrative_matrix": asdict(matrix_state),
+        "narrative_matrix": matrix_dict,
         "engine_directives": {
             "allow_lethal_npc_resolution": True,
+            "protagonist_survives": arch_perm.protagonist_survives,
+            "conflict_overcome": arch_perm.conflict_overcome,
             "enforce_world_logic_hash": matrix_state.world_logic_hash,
             "npc_ai_profiles": [
                 {
