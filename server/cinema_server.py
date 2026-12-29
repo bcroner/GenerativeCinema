@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from narrative_matrix import OceanVector, WorldAxiom, TerminalOutcome
 from scene_bridge import build_scene_payload
-from hls_synthesizer import build_hls_stream
+from hls_synthesizer import build_hls_stream, RollingHlsBroadcaster
 
 
 PRESETS = {
@@ -282,6 +282,8 @@ def main() -> None:
     store = LiveSceneStore(initial_payload)
     store.update(initial_payload)
     GenerativeCinemaHandler.store = store
+    rolling_hls = RollingHlsBroadcaster(store, output_dir="live", segment_sec=5, window_size=6)
+    rolling_hls.start()
 
     ThreadingHTTPServer.allow_reuse_address = True
     server = ThreadingHTTPServer(("0.0.0.0", args.serve), GenerativeCinemaHandler)
@@ -291,6 +293,7 @@ def main() -> None:
         server.serve_forever()
     except KeyboardInterrupt:
         print("\n[GenerativeCinema] Shutting down server.")
+        rolling_hls.stop()
         server.server_close()
 
 

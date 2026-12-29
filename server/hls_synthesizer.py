@@ -237,3 +237,152 @@ def build_hls_stream(payload: Dict[str, Any], output_dir: str = "live") -> Dict[
         "live_opengl_source": os.path.isfile(os.path.join(output_dir, "latest_viewport.rgb")),
         "cues": script_cues,
     }
+
+
+class RollingHlsBroadcaster:
+    """
+    Continuously synthesizes 5-second H.264 + 9.1 surround .ts segments from live
+    OpenGL viewport frames (live/latest_viewport.rgb) and maintains a sliding-window
+    live HLS manifest (#EXT-X-MEDIA-SEQUENCE) for endless Fire TV / vSeeBox playback.
+    """
+
+    def __init__(self, store, output_dir: str = "live", segment_sec: int = 5, window_size: int = 6):
+        self.store = store
+        self.output_dir = output_dir
+        self.segment_sec = segment_sec
+        self.window_size = window_size
+        self._seq = 0
+        self._segments: List[str] = []
+        self._stop_event = None
+        self._thread = None
+
+    def start(self) -> None:
+        import threading
+        if self._thread is not None and self._thread.is_alive():
+            return
+        os.makedirs(self.output_dir, exist_ok=True)
+        self._stop_event = threading.Event()
+        self._thread = threading.Thread(target=self._run_loop, daemon=True)
+        self._thread.start()
+
+    def stop(self) -> None:
+        if self._stop_event is not None:
+            self._stop_event.set()
+        if self._thread is not None:
+            self._thread.join(timeout=2.0)
+
+    def _run_loop(self) -> None:
+        import time
+        while self._stop_event is not None and not self._stop_event.is_set():
+            t0 = time.monotonic()
+            try:
+                self.emit_next_segment()
+            except Exception as exc:
+                print(f"[RollingHLS] Segment warning: {exc}")
+            elapsed = time.monotonic() - t0
+            wait_sec = max(0.25, float(self.segment_sec) - elapsed)
+            self._stop_event.wait(wait_sec)
+
+    def emit_next_segment(self) -> str:
+        with self.store._lock:
+            payload = dict(self.store._payload)
+
+        matrix = payload["narrative_matrix"]
+        outcome = matrix["axis_1_conflict"]["terminal_outcome"]
+        act_idx = (self._seq % 3) + 1
+        seg_name = f"seg_{self._seq:06d}.ts"
+        seg_path = os.path.join(self.output_dir, seg_name)
+
+        ffmpeg_bin = shutil.which("ffmpeg")
+        raw_frame_path = os.path.join(self.output_dir, "latest_viewport.rgb")
+        meta_frame_path = os.path.join(self.output_dir, "latest_viewport.json")
+        use_live_gl = os.path.isfile(raw_frame_path) and os.path.isfile(meta_frame_path)
+        gl_w, gl_h = 1280, 720
+        if use_live_gl:
+            try:
+                with open(meta_frame_path, "r", encoding="utf-8") as mf:
+                    meta = json.load(mf)
+                gl_w = int(meta.get("width", 1280))
+                gl_h = int(meta.get("height", 720))
+                if os.path.getsize(raw_frame_path) != gl_w * gl_h * 3:
+                    use_live_gl = False
+            except Exception:
+                use_live_gl = False
+
+        color_hex = "0x380b0b" if ("EVIL" in outcome or "LETHAL" in outcome) else "0x141e2b"
+        wav_path = os.path.join(self.output_dir, f"act_{act_idx}_voice.wav")
+        has_voice = os.path.isfile(wav_path)
+
+        if ffmpeg_bin:
+            video_args = (
+                ["-f", "rawvideo", "-pixel_format", "rgb24", "-video_size", f"{gl_w}x{gl_h}", "-framerate", "24", "-loop", "1", "-i", raw_frame_path]
+                if use_live_gl else
+                ["-f", "lavfi", "-i", f"color=c={color_hex}:s=1920x1080:r=24:d={self.segment_sec}"]
+            )
+            vf_args = ["-vf", "scale=1920:1080:flags=lanczos"] if use_live_gl else []
+            if has_voice:
+                filter_complex = (
+                    "[1:a]aresample=48000,asplit=4[fc][sur][hgt][lfe_in];"
+                    "[lfe_in]lowpass=f=120,volume=0.35[lfe];"
+                    "[sur]adelay=18|22,volume=0.28[sur_d];"
+                    "[hgt]adelay=32|36,highpass=f=400,volume=0.22[hgt_d];"
+                    "[fc][fc][fc][lfe][sur_d][sur_d][sur_d][sur_d][hgt_d][hgt_d]"
+                    "join=inputs=10:channel_layout=9.1[a91]"
+                )
+                cmd = [
+                    ffmpeg_bin, "-y", "-loglevel", "error",
+                    *video_args,
+                    "-stream_loop", "-1", "-i", wav_path,
+                    "-filter_complex", filter_complex,
+                    "-map", "0:v", "-map", "[a91]",
+                    *vf_args,
+                    "-t", str(self.segment_sec),
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                    "-c:a", "aac", "-b:a", "512k",
+                    seg_path,
+                ]
+            else:
+                cmd = [
+                    ffmpeg_bin, "-y", "-loglevel", "error",
+                    *video_args,
+                    "-f", "lavfi", "-i", "anullsrc=r=48000:cl=9.1",
+                    *vf_args,
+                    "-t", str(self.segment_sec),
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                    "-c:a", "aac", "-b:a", "512k", "-shortest",
+                    seg_path,
+                ]
+            subprocess.run(cmd, check=False)
+        else:
+            with open(seg_path, "wb") as f:
+                f.write(b"\x47\x40\x00\x10" + f"SEQ={self._seq}".encode("utf-8"))
+
+        self._segments.append(seg_name)
+        self._seq += 1
+
+        # Prune segments older than window_size + 2
+        while len(self._segments) > self.window_size:
+            old_seg = self._segments.pop(0)
+            old_path = os.path.join(self.output_dir, old_seg)
+            if os.path.isfile(old_path):
+                try:
+                    os.remove(old_path)
+                except OSError:
+                    pass
+
+        media_seq = max(0, self._seq - len(self._segments))
+        manifest_lines = [
+            "#EXTM3U",
+            "#EXT-X-VERSION:3",
+            f"#EXT-X-TARGETDURATION:{self.segment_sec}",
+            f"#EXT-X-MEDIA-SEQUENCE:{media_seq}",
+        ]
+        for s in self._segments:
+            manifest_lines.append(f"#EXTINF:{float(self.segment_sec):.1f},")
+            manifest_lines.append(s)
+
+        manifest_path = os.path.join(self.output_dir, "stream.m3u8")
+        with open(manifest_path, "w", encoding="utf-8") as mf:
+            mf.write("\n".join(manifest_lines) + "\n")
+
+        return seg_name

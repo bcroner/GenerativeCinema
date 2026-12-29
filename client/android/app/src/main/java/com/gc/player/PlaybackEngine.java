@@ -63,4 +63,8 @@ public class PlaybackEngine {
             twoAxisHud.stopPolling();
         }
     }
+
+    public boolean onRemoteKeyDown(int keyCode) {
+        return twoAxisHud != null && twoAxisHud.handleDpadKey(keyCode);
+    }
 }
