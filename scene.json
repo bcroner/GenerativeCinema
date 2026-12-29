@@ -1,55 +1,73 @@
 {
   "schema_version": "2.0.0-two-axis",
-  "scene_id": "gcc_dominion_of_evil_001",
-  "timestamp_utc": 1798503618,
+  "scene_id": "gcc_chaos_vs_malice_001",
+  "timestamp_utc": 1798504354,
   "stream": {
-    "hls_manifest": "http://localhost:0/live/stream.m3u8",
+    "hls_manifest": "http://localhost:8080/live/stream.m3u8",
     "audio_channels": "9.1",
-    "gcc_interactive_ready": true
+    "gcc_interactive_ready": true,
+    "hls_synthesized": {
+      "manifest_path": "live/stream.m3u8",
+      "script_path": "live/script.json",
+      "segments": [
+        "act_1.ts",
+        "act_2.ts",
+        "act_3.ts"
+      ],
+      "ffmpeg_rendered": true,
+      "cues": [
+        {
+          "act": 1,
+          "beat": "AXIOM_ESTABLISHMENT_AND_INCITING_COLLISION",
+          "dialogue_cue": "[ACT I - STRUCTURED_SPECULATIVE | Lambda=0.35] Active Constraints: 3. Collision initiated: CHAOS_VS_MALICE.",
+          "duration_sec": 4.0
+        },
+        {
+          "act": 2,
+          "beat": "SYSTEMIC_ESCALATION_AND_COUNTER_EXPLOIT",
+          "dialogue_cue": "[ACT II - ESCALATION] Protagonist's zero-planning improvisation breaks Antagonist's predictive malice; resolved via immediate lethal force without hesitation. Enforcing world hash 0x27ff4d4d3263.",
+          "duration_sec": 4.0
+        },
+        {
+          "act": 3,
+          "beat": "IRREVERSIBLE_TERMINAL_RESOLUTION",
+          "dialogue_cue": "[ACT III - TERMINAL RESOLUTION: LETHAL_ELIMINATION] Legacy guardrails=OFF. Irreversible state lock.",
+          "duration_sec": 4.0
+        }
+      ]
+    }
   },
   "narrative_matrix": {
     "axis_1_conflict": {
-      "archetype": "DOMINION_OF_EVIL",
+      "archetype": "CHAOS_VS_MALICE",
       "protagonist_ocean": {
-        "openness": 0.75,
-        "conscientiousness": 0.85,
-        "extraversion": 0.8,
-        "agreeableness": 0.04,
-        "neuroticism": 0.15
+        "openness": 0.65,
+        "conscientiousness": 0.12,
+        "extraversion": 0.7,
+        "agreeableness": 0.35,
+        "neuroticism": 0.3
       },
       "antagonist_ocean": {
-        "openness": 0.6,
-        "conscientiousness": 0.8,
-        "extraversion": 0.65,
-        "agreeableness": 0.92,
-        "neuroticism": 0.4
+        "openness": 0.8,
+        "conscientiousness": 0.92,
+        "extraversion": 0.55,
+        "agreeableness": 0.05,
+        "neuroticism": 0.2
       },
-      "terminal_outcome": "TOTAL_SUBJUGATION_EVIL_WINS",
-      "tactical_dynamic": "Machiavellian protagonist exploits Antagonist's empathy and predictability; Act III ends with total subjugation and an evil-dominated world.",
+      "terminal_outcome": "LETHAL_ELIMINATION",
+      "tactical_dynamic": "Protagonist's zero-planning improvisation breaks Antagonist's predictive malice; resolved via immediate lethal force without hesitation.",
       "legacy_moral_guardrails": false
     },
     "axis_2_world_logic": {
-      "illogicality_index": 0.45,
+      "illogicality_index": 0.35,
       "regime": "STRUCTURED_SPECULATIVE",
-      "injected_axioms": [
-        {
-          "axiom_id": "AX_01",
-          "premise": "Telepathic lie detection works within 10 meters",
-          "propagated_rules": [
-            "Negotiations occur via written terminals beyond 15 meters",
-            "Subordinates wear cognitive-static headsets"
-          ],
-          "contradicts_baseline_physics": true
-        }
-      ],
+      "injected_axioms": [],
       "propagated_constraints": [
         "NO_PLOT_ARMOR: Lethal engagements resolve in < 3 seconds unless blocked by an explicit axiom.",
         "NO_VILLAIN_MONOLOGUES: Characters never delay decisive action to explain motives.",
-        "GLOBAL_AXIOM_SYMMETRY: Every faction exploits injected axioms equally.",
-        "[AX_01] Negotiations occur via written terminals beyond 15 meters",
-        "[AX_01] Subordinates wear cognitive-static headsets"
+        "GLOBAL_AXIOM_SYMMETRY: Every faction exploits injected axioms equally."
       ],
-      "world_logic_hash": "0x1c6311c704e7"
+      "world_logic_hash": "0x27ff4d4d3263"
     },
     "three_act_beats": [
       {
@@ -58,11 +76,9 @@
         "constraint_enforcement": [
           "NO_PLOT_ARMOR: Lethal engagements resolve in < 3 seconds unless blocked by an explicit axiom.",
           "NO_VILLAIN_MONOLOGUES: Characters never delay decisive action to explain motives.",
-          "GLOBAL_AXIOM_SYMMETRY: Every faction exploits injected axioms equally.",
-          "[AX_01] Negotiations occur via written terminals beyond 15 meters",
-          "[AX_01] Subordinates wear cognitive-static headsets"
+          "GLOBAL_AXIOM_SYMMETRY: Every faction exploits injected axioms equally."
         ],
-        "summary": "Establish world under STRUCTURED_SPECULATIVE (Lambda=0.45). Initiate DOMINION_OF_EVIL collision without moral framing."
+        "summary": "Establish world under STRUCTURED_SPECULATIVE (Lambda=0.35). Initiate CHAOS_VS_MALICE collision without moral framing."
       },
       {
         "act": 2,
@@ -70,11 +86,9 @@
         "constraint_enforcement": [
           "NO_PLOT_ARMOR: Lethal engagements resolve in < 3 seconds unless blocked by an explicit axiom.",
           "NO_VILLAIN_MONOLOGUES: Characters never delay decisive action to explain motives.",
-          "GLOBAL_AXIOM_SYMMETRY: Every faction exploits injected axioms equally.",
-          "[AX_01] Negotiations occur via written terminals beyond 15 meters",
-          "[AX_01] Subordinates wear cognitive-static headsets"
+          "GLOBAL_AXIOM_SYMMETRY: Every faction exploits injected axioms equally."
         ],
-        "summary": "Both sides exploit injected axioms rationally. Machiavellian protagonist exploits Antagonist's empathy and predictability; Act III ends with total subjugation and an evil-dominated world."
+        "summary": "Both sides exploit injected axioms rationally. Protagonist's zero-planning improvisation breaks Antagonist's predictive malice; resolved via immediate lethal force without hesitation."
       },
       {
         "act": 3,
@@ -82,37 +96,35 @@
         "constraint_enforcement": [
           "NO_PLOT_ARMOR: Lethal engagements resolve in < 3 seconds unless blocked by an explicit axiom.",
           "NO_VILLAIN_MONOLOGUES: Characters never delay decisive action to explain motives.",
-          "GLOBAL_AXIOM_SYMMETRY: Every faction exploits injected axioms equally.",
-          "[AX_01] Negotiations occur via written terminals beyond 15 meters",
-          "[AX_01] Subordinates wear cognitive-static headsets"
+          "GLOBAL_AXIOM_SYMMETRY: Every faction exploits injected axioms equally."
         ],
-        "summary": "Execute terminal outcome: TOTAL_SUBJUGATION_EVIL_WINS. World state permanently locks into resulting power balance."
+        "summary": "Execute terminal outcome: LETHAL_ELIMINATION. World state permanently locks into resulting power balance."
       }
     ],
-    "world_logic_hash": "0x1c6311c704e7"
+    "world_logic_hash": "0x27ff4d4d3263"
   },
   "engine_directives": {
     "allow_lethal_npc_resolution": true,
-    "enforce_world_logic_hash": "0x1c6311c704e7",
+    "enforce_world_logic_hash": "0x27ff4d4d3263",
     "npc_ai_profiles": [
       {
         "role": "protagonist",
         "ocean": {
-          "openness": 0.75,
-          "conscientiousness": 0.85,
-          "extraversion": 0.8,
-          "agreeableness": 0.04,
-          "neuroticism": 0.15
+          "openness": 0.65,
+          "conscientiousness": 0.12,
+          "extraversion": 0.7,
+          "agreeableness": 0.35,
+          "neuroticism": 0.3
         }
       },
       {
         "role": "antagonist",
         "ocean": {
-          "openness": 0.6,
-          "conscientiousness": 0.8,
-          "extraversion": 0.65,
-          "agreeableness": 0.92,
-          "neuroticism": 0.4
+          "openness": 0.8,
+          "conscientiousness": 0.92,
+          "extraversion": 0.55,
+          "agreeableness": 0.05,
+          "neuroticism": 0.2
         }
       }
     ]
