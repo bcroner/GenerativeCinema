@@ -119,6 +119,48 @@ def _render_tts_wav(text: str, out_wav: str, voice_role: str = "protagonist") ->
     return False
 
 
+
+def _escape_drawtext(text: str) -> str:
+    return (
+        text.replace("\\", "\\\\")
+        .replace(":", "\\:")
+        .replace("'", "")
+        .replace('"', "")
+        .replace("%", "%%")
+        .replace("\n", " ")
+    )
+
+def _build_burnin_vf(payload: Dict[str, Any], act_idx: int, scale_first: bool) -> str:
+    matrix = payload["narrative_matrix"]
+    axis1 = matrix["axis_1_conflict"]
+    axis2 = matrix["axis_2_world_logic"]
+    beats = matrix.get("three_act_beats", [])
+    beat_summary = beats[act_idx - 1]["summary"] if len(beats) >= act_idx else ""
+
+    slate = _escape_drawtext(
+        f"ACT {act_idx} | {axis1['archetype']} -> {axis1['terminal_outcome']} | Lambda={axis2['illogicality_index']:.2f} ({axis2['regime']})"
+    )
+    caption = _escape_drawtext(beat_summary[:110])
+
+    font_path = "/System/Library/Fonts/Supplemental/Arial.ttf"
+    if not os.path.isfile(font_path):
+        font_path = "/System/Library/Fonts/Helvetica.ttc"
+    font_opt = f"fontfile={font_path}:" if os.path.isfile(font_path) else ""
+
+    chain = []
+    if scale_first:
+        chain.append("scale=1920:1080:flags=lanczos")
+    chain.append(
+        f"drawtext={font_opt}text='{slate}':x=36:y=32:fontsize=24:fontcolor=white:"
+        "box=1:boxcolor=0x0e141e@0.78:boxborderw=10"
+    )
+    if caption:
+        chain.append(
+            f"drawtext={font_opt}text='{caption}':x=(w-text_w)/2:y=h-92:fontsize=26:fontcolor=0xf4f7fa:"
+            "box=1:boxcolor=0x000000@0.72:boxborderw=12"
+        )
+    return ",".join(chain)
+
 def build_hls_stream(payload: Dict[str, Any], output_dir: str = "live") -> Dict[str, Any]:
     os.makedirs(output_dir, exist_ok=True)
     script_cues = synthesize_dialogue_script(payload)
@@ -173,7 +215,7 @@ def build_hls_stream(payload: Dict[str, Any], output_dir: str = "live") -> Dict[
                 if use_live_gl else
                 ["-f", "lavfi", "-i", f"color=c={color_hex}:s=1920x1080:r=24:d=5"]
             )
-            vf_scale = ["-vf", "scale=1920:1080:flags=lanczos"] if use_live_gl else []
+            vf_scale = ["-vf", _build_burnin_vf(payload, act, use_live_gl)]
             # Build 10-channel (9.1) spatial layout:
             # Dialogue centered in Front Center (FC) + subtle LFE/Height/Surround room bed
             if has_voice:
@@ -319,7 +361,7 @@ class RollingHlsBroadcaster:
                 if use_live_gl else
                 ["-f", "lavfi", "-i", f"color=c={color_hex}:s=1920x1080:r=24:d={self.segment_sec}"]
             )
-            vf_args = ["-vf", "scale=1920:1080:flags=lanczos"] if use_live_gl else []
+            vf_args = ["-vf", _build_burnin_vf(payload, act_idx, use_live_gl)]
             if has_voice:
                 filter_complex = (
                     "[1:a]aresample=48000,asplit=4[fc][sur][hgt][lfe_in];"
