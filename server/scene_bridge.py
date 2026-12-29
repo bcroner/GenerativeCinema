@@ -10,6 +10,7 @@ import json
 import time
 from typing import Dict, Any
 from arc_permuter import build_big_arch_permutation
+from cast_registry import generate_ensemble_cast
 from narrative_matrix import (
     TwoAxisNarrativeEngine,
     OceanVector,
@@ -28,6 +29,7 @@ def build_scene_payload(
     hls_manifest_url: str = "http://localhost:8080/live/stream.m3u8",
     arc_seed: int | None = None,
     forbid_hero_win: bool = True,
+    cast_size: int = 5,
 ) -> Dict[str, Any]:
     engine = TwoAxisNarrativeEngine(legacy_moral_guardrails=False)
     matrix_state = engine.generate_three_act_plan(
@@ -46,6 +48,14 @@ def build_scene_payload(
     )
     matrix_dict = asdict(matrix_state)
     matrix_dict["big_arch_permutation"] = asdict(arch_perm)
+    cast_roster = generate_ensemble_cast(
+        protag_ocean=matrix_state.axis_1_conflict["protagonist_ocean"],
+        antag_ocean=matrix_state.axis_1_conflict["antagonist_ocean"],
+        arch_perm=matrix_dict["big_arch_permutation"],
+        cast_size=cast_size,
+        seed=arc_seed,
+    )
+    matrix_dict["cast_roster"] = cast_roster
     matrix_dict["three_act_beats"][0]["summary"] = arch_perm.act_1_directive
     matrix_dict["three_act_beats"][1]["summary"] = arch_perm.act_2_directive
     matrix_dict["three_act_beats"][2]["summary"] = arch_perm.act_3_directive
