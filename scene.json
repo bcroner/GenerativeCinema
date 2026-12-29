@@ -1,0 +1,102 @@
+{
+  "schema_version": "2.0.0-two-axis",
+  "scene_id": "gcc_dominion_001",
+  "timestamp_utc": 1798503351,
+  "stream": {
+    "hls_manifest": "http://localhost:8080/live/stream.m3u8",
+    "audio_channels": "9.1",
+    "gcc_interactive_ready": true
+  },
+  "narrative_matrix": {
+    "axis_1_conflict": {
+      "archetype": "DOMINION_OF_EVIL",
+      "protagonist_ocean": {
+        "openness": 0.75,
+        "conscientiousness": 0.85,
+        "extraversion": 0.8,
+        "agreeableness": 0.04,
+        "neuroticism": 0.15
+      },
+      "antagonist_ocean": {
+        "openness": 0.6,
+        "conscientiousness": 0.8,
+        "extraversion": 0.65,
+        "agreeableness": 0.92,
+        "neuroticism": 0.4
+      },
+      "terminal_outcome": "TOTAL_SUBJUGATION_EVIL_WINS",
+      "tactical_dynamic": "Machiavellian protagonist exploits Antagonist's empathy and predictability; Act III ends with total subjugation and an evil-dominated world.",
+      "legacy_moral_guardrails": false
+    },
+    "axis_2_world_logic": {
+      "illogicality_index": 0.0,
+      "regime": "HARD_REALISM",
+      "injected_axioms": [],
+      "propagated_constraints": [
+        "NO_PLOT_ARMOR: Lethal engagements resolve in < 3 seconds unless blocked by an explicit axiom.",
+        "NO_VILLAIN_MONOLOGUES: Characters never delay decisive action to explain motives.",
+        "GLOBAL_AXIOM_SYMMETRY: Every faction exploits injected axioms equally."
+      ],
+      "world_logic_hash": "0x27ff4d4d3263"
+    },
+    "three_act_beats": [
+      {
+        "act": 1,
+        "beat": "AXIOM_ESTABLISHMENT_AND_INCITING_COLLISION",
+        "constraint_enforcement": [
+          "NO_PLOT_ARMOR: Lethal engagements resolve in < 3 seconds unless blocked by an explicit axiom.",
+          "NO_VILLAIN_MONOLOGUES: Characters never delay decisive action to explain motives.",
+          "GLOBAL_AXIOM_SYMMETRY: Every faction exploits injected axioms equally."
+        ],
+        "summary": "Establish world under HARD_REALISM (Lambda=0.0). Initiate DOMINION_OF_EVIL collision without moral framing."
+      },
+      {
+        "act": 2,
+        "beat": "SYSTEMIC_ESCALATION_AND_COUNTER_EXPLOIT",
+        "constraint_enforcement": [
+          "NO_PLOT_ARMOR: Lethal engagements resolve in < 3 seconds unless blocked by an explicit axiom.",
+          "NO_VILLAIN_MONOLOGUES: Characters never delay decisive action to explain motives.",
+          "GLOBAL_AXIOM_SYMMETRY: Every faction exploits injected axioms equally."
+        ],
+        "summary": "Both sides exploit injected axioms rationally. Machiavellian protagonist exploits Antagonist's empathy and predictability; Act III ends with total subjugation and an evil-dominated world."
+      },
+      {
+        "act": 3,
+        "beat": "IRREVERSIBLE_TERMINAL_RESOLUTION",
+        "constraint_enforcement": [
+          "NO_PLOT_ARMOR: Lethal engagements resolve in < 3 seconds unless blocked by an explicit axiom.",
+          "NO_VILLAIN_MONOLOGUES: Characters never delay decisive action to explain motives.",
+          "GLOBAL_AXIOM_SYMMETRY: Every faction exploits injected axioms equally."
+        ],
+        "summary": "Execute terminal outcome: TOTAL_SUBJUGATION_EVIL_WINS. World state permanently locks into resulting power balance."
+      }
+    ],
+    "world_logic_hash": "0x27ff4d4d3263"
+  },
+  "engine_directives": {
+    "allow_lethal_npc_resolution": true,
+    "enforce_world_logic_hash": "0x27ff4d4d3263",
+    "npc_ai_profiles": [
+      {
+        "role": "protagonist",
+        "ocean": {
+          "openness": 0.75,
+          "conscientiousness": 0.85,
+          "extraversion": 0.8,
+          "agreeableness": 0.04,
+          "neuroticism": 0.15
+        }
+      },
+      {
+        "role": "antagonist",
+        "ocean": {
+          "openness": 0.6,
+          "conscientiousness": 0.8,
+          "extraversion": 0.65,
+          "agreeableness": 0.92,
+          "neuroticism": 0.4
+        }
+      }
+    ]
+  }
+}
