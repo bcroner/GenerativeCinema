@@ -10,6 +10,8 @@ import java.net.URL;
  * Fetches dynamically generated HLS manifests and enforces raw HDMI spatial audio passthrough.
  */
 public class PlaybackEngine {
+    private TwoAxisOverlayHud twoAxisHud;
+
     private final String serverManifestUrl;
     private boolean hdmiBitstreamPassthrough = true;
 
@@ -40,5 +42,25 @@ public class PlaybackEngine {
             }
         }
         return sb.toString();
+    }
+
+    public void attachTwoAxisHud(android.view.ViewGroup container, String serverBaseUrl) {
+        if (twoAxisHud == null) {
+            twoAxisHud = new TwoAxisOverlayHud(container.getContext(), serverBaseUrl);
+        }
+        twoAxisHud.attachToContainer(container);
+        twoAxisHud.startPolling(1000L);
+    }
+
+    public void toggleTwoAxisHud() {
+        if (twoAxisHud != null) {
+            twoAxisHud.toggleVisibility();
+        }
+    }
+
+    public void releaseTwoAxisHud() {
+        if (twoAxisHud != null) {
+            twoAxisHud.stopPolling();
+        }
     }
 }
