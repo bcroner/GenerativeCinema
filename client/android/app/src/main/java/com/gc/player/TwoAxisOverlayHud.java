@@ -133,7 +133,26 @@ public class TwoAxisOverlayHud {
             return true;
         }
         if (!menuExpanded) {
-            return false;
+            switch (keyCode) {
+                case KeyEvent.KEYCODE_DPAD_UP:
+                    postGccInputAsync(0.0f, -1.0f, "MOVE");
+                    return true;
+                case KeyEvent.KEYCODE_DPAD_DOWN:
+                    postGccInputAsync(0.0f, 1.0f, "MOVE");
+                    return true;
+                case KeyEvent.KEYCODE_DPAD_LEFT:
+                    postGccInputAsync(-1.0f, 0.0f, "MOVE");
+                    return true;
+                case KeyEvent.KEYCODE_DPAD_RIGHT:
+                    postGccInputAsync(1.0f, 0.0f, "MOVE");
+                    return true;
+                case KeyEvent.KEYCODE_DPAD_CENTER:
+                case KeyEvent.KEYCODE_ENTER:
+                    postGccInputAsync(0.0f, 0.0f, "STRIKE");
+                    return true;
+                default:
+                    return false;
+            }
         }
 
         switch (keyCode) {
@@ -188,6 +207,33 @@ public class TwoAxisOverlayHud {
             "D-PAD TWO-AXIS DIRECTOR (" + statusBanner + ")\n" +
             r0 + "\n" + r1 + "\n" + r2
         );
+    }
+
+    private void postGccInputAsync(final float moveX, final float moveZ, final String action) {
+        executor.execute(() -> {
+            HttpURLConnection conn = null;
+            try {
+                URL url = new URL(this.baseUrl + "/gcc/input");
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestMethod("POST");
+                conn.setRequestProperty("Content-Type", "application/json");
+                conn.setDoOutput(true);
+                conn.setConnectTimeout(1000);
+                conn.setReadTimeout(1000);
+                String body = String.format(
+                    Locale.US,
+                    "{\"move_x\":%.2f,\"move_z\":%.2f,\"action\":\"%s\",\"target_role\":\"auto\"}",
+                    moveX, moveZ, action
+                );
+                try (OutputStream os = conn.getOutputStream()) {
+                    os.write(body.getBytes(StandardCharsets.UTF_8));
+                }
+                conn.getResponseCode();
+            } catch (Exception ignored) {
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        });
     }
 
     private void triggerRegenerateAsync() {

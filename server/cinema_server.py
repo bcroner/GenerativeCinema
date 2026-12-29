@@ -57,6 +57,20 @@ class LiveSceneStore:
     def __init__(self, initial_payload: dict):
         self._lock = threading.Lock()
         self._payload = initial_payload
+        self._gcc_input = {"seq": 0, "move_x": 0.0, "move_z": 0.0, "action": "NONE", "target_role": "auto"}
+
+    def set_gcc_input(self, move_x: float, move_z: float, action: str, target_role: str = "auto") -> dict:
+        with self._lock:
+            self._gcc_input["seq"] += 1
+            self._gcc_input["move_x"] = float(move_x)
+            self._gcc_input["move_z"] = float(move_z)
+            self._gcc_input["action"] = str(action)
+            self._gcc_input["target_role"] = str(target_role)
+            return dict(self._gcc_input)
+
+    def get_gcc_input_bytes(self) -> bytes:
+        with self._lock:
+            return json.dumps(self._gcc_input).encode("utf-8")
 
     def get_json_bytes(self) -> bytes:
         with self._lock:
@@ -110,6 +124,14 @@ class GenerativeCinemaHandler(BaseHTTPRequestHandler):
                 self.send_response(404)
                 self._send_cors_headers()
                 self.end_headers()
+        elif parsed.path == "/gcc/input":
+            body = self.store.get_gcc_input_bytes()
+            self.send_response(200)
+            self._send_cors_headers()
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
         elif parsed.path == "/health":
             body = b'{"status":"ok","engine":"GenerativeCinema-TwoAxis"}'
             self.send_response(200)
@@ -125,6 +147,24 @@ class GenerativeCinemaHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         parsed = urlparse(self.path)
+        if parsed.path == "/gcc/input":
+            length = int(self.headers.get("Content-Length", "0"))
+            raw = self.rfile.read(length).decode("utf-8") if length > 0 else "{}"
+            req = json.loads(raw)
+            updated = self.store.set_gcc_input(
+                move_x=req.get("move_x", 0.0),
+                move_z=req.get("move_z", 0.0),
+                action=req.get("action", "NONE"),
+                target_role=req.get("target_role", "auto"),
+            )
+            body = json.dumps(updated).encode("utf-8")
+            self.send_response(200)
+            self._send_cors_headers()
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if parsed.path == "/stream/frame":
             length = int(self.headers.get("Content-Length", "0"))
             width = int(self.headers.get("X-Frame-Width", "1280"))
