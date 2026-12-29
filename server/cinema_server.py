@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from narrative_matrix import OceanVector, WorldAxiom, TerminalOutcome
 from scene_bridge import build_scene_payload
+from hls_synthesizer import build_hls_stream
 
 
 PRESETS = {
@@ -91,6 +92,24 @@ class GenerativeCinemaHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
+        elif parsed.path.startswith("/live/"):
+            rel = parsed.path.lstrip("/")
+            if os.path.isfile(rel):
+                with open(rel, "rb") as f:
+                    body = f.read()
+                ctype = "application/vnd.apple.mpegurl" if rel.endswith(".m3u8") else (
+                    "video/mp2t" if rel.endswith(".ts") else "application/json"
+                )
+                self.send_response(200)
+                self._send_cors_headers()
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            else:
+                self.send_response(404)
+                self._send_cors_headers()
+                self.end_headers()
         elif parsed.path == "/health":
             body = b'{"status":"ok","engine":"GenerativeCinema-TwoAxis"}'
             self.send_response(200)
@@ -146,6 +165,8 @@ class GenerativeCinemaHandler(BaseHTTPRequestHandler):
                 axioms=axioms,
                 forced_outcome=outcome,
             )
+            hls_info = build_hls_stream(new_payload)
+            new_payload["stream"]["hls_synthesized"] = hls_info
             self.store.update(new_payload)
 
             body = self.store.get_json_bytes()
@@ -235,6 +256,7 @@ def main() -> None:
         hls_manifest_url=f"http://localhost:{args.serve}/live/stream.m3u8",
     )
 
+    initial_payload["stream"]["hls_synthesized"] = build_hls_stream(initial_payload)
     store = LiveSceneStore(initial_payload)
     store.update(initial_payload)
     GenerativeCinemaHandler.store = store
