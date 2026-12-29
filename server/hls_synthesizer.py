@@ -183,7 +183,7 @@ def build_hls_stream(payload: Dict[str, Any], output_dir: str = "live") -> Dict[
                     "[sur]adelay=18|22,volume=0.28[sur_d];"
                     "[hgt]adelay=32|36,highpass=f=400,volume=0.22[hgt_d];"
                     "[fc][fc][fc][lfe][sur_d][sur_d][sur_d][sur_d][hgt_d][hgt_d]"
-                    "join=inputs=10:channel_layout=9.1[a91]"
+                    "join=inputs=10:channel_layout=FL+FR+FC+LFE+BL+BR+SL+SR+TFL+TFR[a91]"
                 )
                 cmd = [
                     ffmpeg_bin, "-y", "-loglevel", "error",
@@ -192,16 +192,16 @@ def build_hls_stream(payload: Dict[str, Any], output_dir: str = "live") -> Dict[
                     "-filter_complex", filter_complex,
                     "-map", "0:v", "-map", "[a91]",
                     *vf_scale, "-t", "5", "-c:v", "libx264", "-pix_fmt", "yuv420p",
-                    "-c:a", "aac", "-b:a", "512k",
+                    "-c:a", "eac3", "-b:a", "640k",
                     seg_path,
                 ]
             else:
                 cmd = [
                     ffmpeg_bin, "-y", "-loglevel", "error",
                     *video_input_args,
-                    "-f", "lavfi", "-i", "anullsrc=r=48000:cl=9.1",
+                    "-f", "lavfi", "-i", "anullsrc=r=48000:cl=FL+FR+FC+LFE+BL+BR+SL+SR+TFL+TFR",
                     *vf_scale, "-t", "5", "-c:v", "libx264", "-pix_fmt", "yuv420p",
-                    "-c:a", "aac", "-b:a", "512k", "-shortest",
+                    "-c:a", "eac3", "-b:a", "640k", "-shortest",
                     seg_path,
                 ]
             subprocess.run(cmd, check=False)
@@ -327,7 +327,7 @@ class RollingHlsBroadcaster:
                     "[sur]adelay=18|22,volume=0.28[sur_d];"
                     "[hgt]adelay=32|36,highpass=f=400,volume=0.22[hgt_d];"
                     "[fc][fc][fc][lfe][sur_d][sur_d][sur_d][sur_d][hgt_d][hgt_d]"
-                    "join=inputs=10:channel_layout=9.1[a91]"
+                    "join=inputs=10:channel_layout=FL+FR+FC+LFE+BL+BR+SL+SR+TFL+TFR[a91]"
                 )
                 cmd = [
                     ffmpeg_bin, "-y", "-loglevel", "error",
@@ -338,18 +338,18 @@ class RollingHlsBroadcaster:
                     *vf_args,
                     "-t", str(self.segment_sec),
                     "-c:v", "libx264", "-pix_fmt", "yuv420p",
-                    "-c:a", "aac", "-b:a", "512k",
+                    "-c:a", "eac3", "-b:a", "640k",
                     seg_path,
                 ]
             else:
                 cmd = [
                     ffmpeg_bin, "-y", "-loglevel", "error",
                     *video_args,
-                    "-f", "lavfi", "-i", "anullsrc=r=48000:cl=9.1",
+                    "-f", "lavfi", "-i", "anullsrc=r=48000:cl=FL+FR+FC+LFE+BL+BR+SL+SR+TFL+TFR",
                     *vf_args,
                     "-t", str(self.segment_sec),
                     "-c:v", "libx264", "-pix_fmt", "yuv420p",
-                    "-c:a", "aac", "-b:a", "512k", "-shortest",
+                    "-c:a", "eac3", "-b:a", "640k", "-shortest",
                     seg_path,
                 ]
             subprocess.run(cmd, check=False)
