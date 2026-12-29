@@ -165,6 +165,19 @@ class GenerativeCinemaHandler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
             return
+        if parsed.path == "/stream/spatial":
+            length = int(self.headers.get("Content-Length", "0"))
+            raw = self.rfile.read(length).decode("utf-8") if length > 0 else "{}"
+            os.makedirs("live", exist_ok=True)
+            with open("live/spatial_state.json", "w", encoding="utf-8") as sf:
+                sf.write(raw)
+            self.send_response(200)
+            self._send_cors_headers()
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", "15")
+            self.end_headers()
+            self.wfile.write(b'{"status":"ok"}')
+            return
         if parsed.path == "/stream/frame":
             length = int(self.headers.get("Content-Length", "0"))
             width = int(self.headers.get("X-Frame-Width", "1280"))

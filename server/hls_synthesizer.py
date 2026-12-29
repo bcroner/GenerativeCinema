@@ -161,6 +161,65 @@ def _build_burnin_vf(payload: Dict[str, Any], act_idx: int, scale_first: bool) -
         )
     return ",".join(chain)
 
+
+def _compute_91_spatial_filter(output_dir: str, role: str) -> str:
+    """
+    Computes dynamic 10-channel (FL, FR, FC, LFE, BL, BR, SL, SR, TFL, TFR) gain weights
+    from live 3D camera-relative actor coordinates in live/spatial_state.json.
+    """
+    pan_x = 0.0   # -1.0 (hard left) -> +1.0 (hard right)
+    depth_z = 0.8 # +1.0 (in front of camera) -> -1.0 (behind camera)
+    elev_y = 0.1  #  0.0 (ear level) -> +1.0 (overhead height channels)
+
+    spatial_path = os.path.join(output_dir, "spatial_state.json")
+    if os.path.isfile(spatial_path):
+        try:
+            with open(spatial_path, "r", encoding="utf-8") as sf:
+                st = json.load(sf)
+            actors = st.get("actors", {})
+            actor = actors.get(role) or actors.get("protagonist") or {}
+            pan_x = max(-1.0, min(1.0, float(actor.get("pan_x", 0.0))))
+            depth_z = max(-1.0, min(1.0, float(actor.get("depth_z", 0.8))))
+            elev_y = max(0.0, min(1.0, float(actor.get("elev_y", 0.1))))
+        except Exception:
+            pass
+
+    left_w = 0.5 * (1.0 - pan_x)
+    right_w = 0.5 * (1.0 + pan_x)
+    center_w = max(0.15, 1.0 - abs(pan_x))
+
+    front_w = 0.5 * (1.0 + depth_z)
+    rear_w = 0.5 * (1.0 - depth_z)
+    side_w = 1.0 - abs(depth_z) * 0.6
+
+    fl = round(max(0.05, left_w * front_w * 1.15), 3)
+    fr = round(max(0.05, right_w * front_w * 1.15), 3)
+    fc = round(max(0.10, center_w * front_w * 1.25), 3)
+    lfe = 0.40
+    bl = round(max(0.05, left_w * rear_w * 1.10), 3)
+    br = round(max(0.05, right_w * rear_w * 1.10), 3)
+    sl = round(max(0.05, left_w * side_w * 0.90), 3)
+    sr = round(max(0.05, right_w * side_w * 0.90), 3)
+    tfl = round(max(0.05, left_w * (0.25 + elev_y * 0.95)), 3)
+    tfr = round(max(0.05, right_w * (0.25 + elev_y * 0.95)), 3)
+
+    return (
+        "[1:a]aresample=48000,asplit=10"
+        "[in_fl][in_fr][in_fc][in_lfe][in_bl][in_br][in_sl][in_sr][in_tfl][in_tfr];"
+        f"[in_fl]volume={fl}[fl];"
+        f"[in_fr]volume={fr}[fr];"
+        f"[in_fc]volume={fc}[fc];"
+        f"[in_lfe]lowpass=f=120,volume={lfe}[lfe];"
+        f"[in_bl]adelay=16|16,volume={bl}[bl];"
+        f"[in_br]adelay=16|16,volume={br}[br];"
+        f"[in_sl]adelay=10|10,volume={sl}[sl];"
+        f"[in_sr]adelay=10|10,volume={sr}[sr];"
+        f"[in_tfl]adelay=24|24,highpass=f=320,volume={tfl}[tfl];"
+        f"[in_tfr]adelay=24|24,highpass=f=320,volume={tfr}[tfr];"
+        "[fl][fr][fc][lfe][bl][br][sl][sr][tfl][tfr]"
+        "join=inputs=10:channel_layout=FL+FR+FC+LFE+BL+BR+SL+SR+TFL+TFR[a91]"
+    )
+
 def build_hls_stream(payload: Dict[str, Any], output_dir: str = "live") -> Dict[str, Any]:
     os.makedirs(output_dir, exist_ok=True)
     script_cues = synthesize_dialogue_script(payload)
@@ -219,14 +278,7 @@ def build_hls_stream(payload: Dict[str, Any], output_dir: str = "live") -> Dict[
             # Build 10-channel (9.1) spatial layout:
             # Dialogue centered in Front Center (FC) + subtle LFE/Height/Surround room bed
             if has_voice:
-                filter_complex = (
-                    "[1:a]aresample=48000,asplit=4[fc][sur][hgt][lfe_in];"
-                    "[lfe_in]lowpass=f=120,volume=0.35[lfe];"
-                    "[sur]adelay=18|22,volume=0.28[sur_d];"
-                    "[hgt]adelay=32|36,highpass=f=400,volume=0.22[hgt_d];"
-                    "[fc][fc][fc][lfe][sur_d][sur_d][sur_d][sur_d][hgt_d][hgt_d]"
-                    "join=inputs=10:channel_layout=FL+FR+FC+LFE+BL+BR+SL+SR+TFL+TFR[a91]"
-                )
+                filter_complex = _compute_91_spatial_filter(output_dir, role)
                 cmd = [
                     ffmpeg_bin, "-y", "-loglevel", "error",
                     *video_input_args,
@@ -363,14 +415,7 @@ class RollingHlsBroadcaster:
             )
             vf_args = ["-vf", _build_burnin_vf(payload, act_idx, use_live_gl)]
             if has_voice:
-                filter_complex = (
-                    "[1:a]aresample=48000,asplit=4[fc][sur][hgt][lfe_in];"
-                    "[lfe_in]lowpass=f=120,volume=0.35[lfe];"
-                    "[sur]adelay=18|22,volume=0.28[sur_d];"
-                    "[hgt]adelay=32|36,highpass=f=400,volume=0.22[hgt_d];"
-                    "[fc][fc][fc][lfe][sur_d][sur_d][sur_d][sur_d][hgt_d][hgt_d]"
-                    "join=inputs=10:channel_layout=FL+FR+FC+LFE+BL+BR+SL+SR+TFL+TFR[a91]"
-                )
+                filter_complex = _compute_91_spatial_filter(output_dir, role)
                 cmd = [
                     ffmpeg_bin, "-y", "-loglevel", "error",
                     *video_args,
