@@ -125,6 +125,24 @@ class GenerativeCinemaHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         parsed = urlparse(self.path)
+        if parsed.path == "/stream/frame":
+            length = int(self.headers.get("Content-Length", "0"))
+            width = int(self.headers.get("X-Frame-Width", "1280"))
+            height = int(self.headers.get("X-Frame-Height", "720"))
+            if length > 0:
+                raw_rgb = self.rfile.read(length)
+                os.makedirs("live", exist_ok=True)
+                with open("live/latest_viewport.rgb", "wb") as f:
+                    f.write(raw_rgb)
+                with open("live/latest_viewport.json", "w", encoding="utf-8") as f:
+                    json.dump({"width": width, "height": height, "bytes": len(raw_rgb)}, f)
+            self.send_response(200)
+            self._send_cors_headers()
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", "15")
+            self.end_headers()
+            self.wfile.write(b'{"status":"ok"}')
+            return
         if parsed.path == "/narrative/regenerate":
             length = int(self.headers.get("Content-Length", "0"))
             raw = self.rfile.read(length).decode("utf-8") if length > 0 else "{}"

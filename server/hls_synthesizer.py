@@ -153,6 +153,27 @@ def build_hls_stream(payload: Dict[str, Any], output_dir: str = "live") -> Dict[
 
         if ffmpeg_bin:
             color_hex = act_colors.get(act, "0x101820")
+            raw_frame_path = os.path.join(output_dir, "latest_viewport.rgb")
+            meta_frame_path = os.path.join(output_dir, "latest_viewport.json")
+            use_live_gl = os.path.isfile(raw_frame_path) and os.path.isfile(meta_frame_path)
+            gl_w, gl_h = 1280, 720
+            if use_live_gl:
+                try:
+                    with open(meta_frame_path, "r", encoding="utf-8") as mf:
+                        meta = json.load(mf)
+                    gl_w = int(meta.get("width", 1280))
+                    gl_h = int(meta.get("height", 720))
+                    if os.path.getsize(raw_frame_path) != gl_w * gl_h * 3:
+                        use_live_gl = False
+                except Exception:
+                    use_live_gl = False
+
+            video_input_args = (
+                ["-f", "rawvideo", "-pixel_format", "rgb24", "-video_size", f"{gl_w}x{gl_h}", "-framerate", "24", "-loop", "1", "-i", raw_frame_path]
+                if use_live_gl else
+                ["-f", "lavfi", "-i", f"color=c={color_hex}:s=1920x1080:r=24:d=5"]
+            )
+            vf_scale = ["-vf", "scale=1920:1080:flags=lanczos"] if use_live_gl else []
             # Build 10-channel (9.1) spatial layout:
             # Dialogue centered in Front Center (FC) + subtle LFE/Height/Surround room bed
             if has_voice:
@@ -166,20 +187,20 @@ def build_hls_stream(payload: Dict[str, Any], output_dir: str = "live") -> Dict[
                 )
                 cmd = [
                     ffmpeg_bin, "-y", "-loglevel", "error",
-                    "-f", "lavfi", "-i", f"color=c={color_hex}:s=1920x1080:r=24:d=5",
+                    *video_input_args,
                     "-i", wav_path,
                     "-filter_complex", filter_complex,
                     "-map", "0:v", "-map", "[a91]",
-                    "-t", "5", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                    *vf_scale, "-t", "5", "-c:v", "libx264", "-pix_fmt", "yuv420p",
                     "-c:a", "aac", "-b:a", "512k",
                     seg_path,
                 ]
             else:
                 cmd = [
                     ffmpeg_bin, "-y", "-loglevel", "error",
-                    "-f", "lavfi", "-i", f"color=c={color_hex}:s=1920x1080:r=24:d=5",
+                    *video_input_args,
                     "-f", "lavfi", "-i", "anullsrc=r=48000:cl=9.1",
-                    "-t", "5", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                    *vf_scale, "-t", "5", "-c:v", "libx264", "-pix_fmt", "yuv420p",
                     "-c:a", "aac", "-b:a", "512k", "-shortest",
                     seg_path,
                 ]
@@ -213,5 +234,6 @@ def build_hls_stream(payload: Dict[str, Any], output_dir: str = "live") -> Dict[
         "llm_generated": any(c["llm_generated"] for c in script_cues),
         "tts_voiced": tts_rendered_any,
         "ffmpeg_rendered": bool(ffmpeg_bin),
+        "live_opengl_source": os.path.isfile(os.path.join(output_dir, "latest_viewport.rgb")),
         "cues": script_cues,
     }
