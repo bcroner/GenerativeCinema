@@ -1,7 +1,7 @@
 {
   "schema_version": "2.0.0-two-axis",
   "scene_id": "gcc_chaos_vs_malice_001",
-  "timestamp_utc": 1798504354,
+  "timestamp_utc": 1798729799,
   "stream": {
     "hls_manifest": "http://localhost:8080/live/stream.m3u8",
     "audio_channels": "9.1",
@@ -14,25 +14,33 @@
         "act_2.ts",
         "act_3.ts"
       ],
+      "audio_layout": "9.1 (10-channel spatial)",
+      "resolution": "1920x1080",
+      "llm_generated": false,
+      "tts_voiced": true,
       "ffmpeg_rendered": true,
+      "live_opengl_source": false,
       "cues": [
         {
           "act": 1,
           "beat": "AXIOM_ESTABLISHMENT_AND_INCITING_COLLISION",
-          "dialogue_cue": "[ACT I - STRUCTURED_SPECULATIVE | Lambda=0.35] Active Constraints: 3. Collision initiated: CHAOS_VS_MALICE.",
-          "duration_sec": 4.0
+          "dialogue_cue": "Act 1, CHAOS_VS_MALICE. Regime STRUCTURED_SPECULATIVE, Lambda 0.35. Establish Protagonist (A=0.35, C=0.12) on trajectory [CORRUPTION_INVERSION] against Antagonist [MARTYR_CATALYST].",
+          "llm_generated": false,
+          "duration_sec": 5.0
         },
         {
           "act": 2,
           "beat": "SYSTEMIC_ESCALATION_AND_COUNTER_EXPLOIT",
-          "dialogue_cue": "[ACT II - ESCALATION] Protagonist's zero-planning improvisation breaks Antagonist's predictive malice; resolved via immediate lethal force without hesitation. Enforcing world hash 0x27ff4d4d3263.",
-          "duration_sec": 4.0
+          "dialogue_cue": "Act 2, CHAOS_VS_MALICE. Regime STRUCTURED_SPECULATIVE, Lambda 0.35. MORAL INVERSION: Protagonist abandons original goal and adopts methods more ruthless than the Antagonist.",
+          "llm_generated": false,
+          "duration_sec": 5.0
         },
         {
           "act": 3,
           "beat": "IRREVERSIBLE_TERMINAL_RESOLUTION",
-          "dialogue_cue": "[ACT III - TERMINAL RESOLUTION: LETHAL_ELIMINATION] Legacy guardrails=OFF. Irreversible state lock.",
-          "duration_sec": 4.0
+          "dialogue_cue": "Act 3, CHAOS_VS_MALICE. Regime STRUCTURED_SPECULATIVE, Lambda 0.35. RESOLUTION [MUTUAL_EXTINCTION]: Protagonist survives=False, Conflict overcome=False. Final world state locks permanently.",
+          "llm_generated": false,
+          "duration_sec": 5.0
         }
       ]
     }
@@ -78,7 +86,7 @@
           "NO_VILLAIN_MONOLOGUES: Characters never delay decisive action to explain motives.",
           "GLOBAL_AXIOM_SYMMETRY: Every faction exploits injected axioms equally."
         ],
-        "summary": "Establish world under STRUCTURED_SPECULATIVE (Lambda=0.35). Initiate CHAOS_VS_MALICE collision without moral framing."
+        "summary": "Establish Protagonist (A=0.35, C=0.12) on trajectory [CORRUPTION_INVERSION] against Antagonist [MARTYR_CATALYST]."
       },
       {
         "act": 2,
@@ -88,7 +96,7 @@
           "NO_VILLAIN_MONOLOGUES: Characters never delay decisive action to explain motives.",
           "GLOBAL_AXIOM_SYMMETRY: Every faction exploits injected axioms equally."
         ],
-        "summary": "Both sides exploit injected axioms rationally. Protagonist's zero-planning improvisation breaks Antagonist's predictive malice; resolved via immediate lethal force without hesitation."
+        "summary": "MORAL INVERSION: Protagonist abandons original goal and adopts methods more ruthless than the Antagonist."
       },
       {
         "act": 3,
@@ -98,13 +106,112 @@
           "NO_VILLAIN_MONOLOGUES: Characters never delay decisive action to explain motives.",
           "GLOBAL_AXIOM_SYMMETRY: Every faction exploits injected axioms equally."
         ],
-        "summary": "Execute terminal outcome: LETHAL_ELIMINATION. World state permanently locks into resulting power balance."
+        "summary": "RESOLUTION [MUTUAL_EXTINCTION]: Protagonist survives=False, Conflict overcome=False. Final world state locks permanently."
       }
     ],
-    "world_logic_hash": "0x27ff4d4d3263"
+    "world_logic_hash": "0x27ff4d4d3263",
+    "big_arch_permutation": {
+      "permutation_index": 131,
+      "total_permutations": 288,
+      "protagonist_trajectory": "CORRUPTION_INVERSION",
+      "antagonist_trajectory": "MARTYR_CATALYST",
+      "resolution_state": "MUTUAL_EXTINCTION",
+      "protagonist_survives": false,
+      "conflict_overcome": false,
+      "act_1_directive": "Establish Protagonist (A=0.35, C=0.12) on trajectory [CORRUPTION_INVERSION] against Antagonist [MARTYR_CATALYST].",
+      "act_2_directive": "MORAL INVERSION: Protagonist abandons original goal and adopts methods more ruthless than the Antagonist.",
+      "act_3_directive": "RESOLUTION [MUTUAL_EXTINCTION]: Protagonist survives=False, Conflict overcome=False. Final world state locks permanently.",
+      "arch_signature": "ARCH_46c2418d32"
+    },
+    "cast_roster": {
+      "cast_count": 5,
+      "active_focal_id": "char_protag_01",
+      "designated_successor_id": "char_wildcard_01",
+      "designated_successor_name": "Syndicate Opportunist",
+      "handoff_trigger": "ACT_3_ELIMINATION",
+      "members": [
+        {
+          "character_id": "char_protag_01",
+          "display_name": "Primary Protagonist",
+          "faction": "VANGUARD",
+          "narrative_slot": "protagonist",
+          "succession_rank": 1,
+          "alive": true,
+          "ocean": {
+            "openness": 0.65,
+            "conscientiousness": 0.12,
+            "extraversion": 0.7,
+            "agreeableness": 0.35,
+            "neuroticism": 0.3
+          }
+        },
+        {
+          "character_id": "char_antag_01",
+          "display_name": "Primary Antagonist",
+          "faction": "DOMINION",
+          "narrative_slot": "antagonist",
+          "succession_rank": 99,
+          "alive": true,
+          "ocean": {
+            "openness": 0.8,
+            "conscientiousness": 0.92,
+            "extraversion": 0.55,
+            "agreeableness": 0.05,
+            "neuroticism": 0.2
+          }
+        },
+        {
+          "character_id": "char_lt_vanguard",
+          "display_name": "Vanguard Lieutenant",
+          "faction": "VANGUARD",
+          "narrative_slot": "lieutenant",
+          "succession_rank": 2,
+          "alive": true,
+          "ocean": {
+            "openness": 0.47,
+            "conscientiousness": 0.75,
+            "extraversion": 0.92,
+            "agreeableness": 0.73,
+            "neuroticism": 0.42
+          }
+        },
+        {
+          "character_id": "char_bystander_01",
+          "display_name": "Caught Bystander",
+          "faction": "UNALIGNED",
+          "narrative_slot": "bystander",
+          "succession_rank": 3,
+          "alive": true,
+          "ocean": {
+            "openness": 0.82,
+            "conscientiousness": 0.71,
+            "extraversion": 0.41,
+            "agreeableness": 0.13,
+            "neuroticism": 0.72
+          }
+        },
+        {
+          "character_id": "char_wildcard_01",
+          "display_name": "Syndicate Opportunist",
+          "faction": "SYNDICATE",
+          "narrative_slot": "wildcard",
+          "succession_rank": 4,
+          "alive": true,
+          "ocean": {
+            "openness": 0.39,
+            "conscientiousness": 0.92,
+            "extraversion": 0.89,
+            "agreeableness": 0.34,
+            "neuroticism": 0.37
+          }
+        }
+      ]
+    }
   },
   "engine_directives": {
     "allow_lethal_npc_resolution": true,
+    "protagonist_survives": false,
+    "conflict_overcome": false,
     "enforce_world_logic_hash": "0x27ff4d4d3263",
     "npc_ai_profiles": [
       {
