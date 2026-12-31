@@ -217,7 +217,9 @@ def _compute_91_spatial_filter(output_dir: str, role: str) -> str:
         f"[in_tfl]adelay=24|24,highpass=f=320,volume={tfl}[tfl];"
         f"[in_tfr]adelay=24|24,highpass=f=320,volume={tfr}[tfr];"
         "[fl][fr][fc][lfe][bl][br][sl][sr][tfl][tfr]"
-        "join=inputs=10:channel_layout=FL+FR+FC+LFE+BL+BR+SL+SR+TFL+TFR[a91]"
+        # Without a map, join sends the first mono input to FC and shifts the others.
+        "join=inputs=10:channel_layout=FL+FR+FC+LFE+BL+BR+SL+SR+TFL+TFR"
+        ":map=0.0-FL|1.0-FR|2.0-FC|3.0-LFE|4.0-BL|5.0-BR|6.0-SL|7.0-SR|8.0-TFL|9.0-TFR[a91]"
     )
 
 def build_hls_stream(payload: Dict[str, Any], output_dir: str = "live") -> Dict[str, Any]:
@@ -413,9 +415,13 @@ class RollingHlsBroadcaster:
                 if use_live_gl else
                 ["-f", "lavfi", "-i", f"color=c={color_hex}:s=1920x1080:r=24:d={self.segment_sec}"]
             )
+            # Each segment carries on from the last one's clock; starting again from zero makes players stall.
+            # It begins one segment in, because FFmpeg shifts a clock that would dip below zero.
+            clock_args = ["-output_ts_offset", str((self._seq + 1) * self.segment_sec)]
             vf_args = ["-vf", _build_burnin_vf(payload, act_idx, use_live_gl)]
             if has_voice:
-                filter_complex = _compute_91_spatial_filter(output_dir, role)
+                role = "antagonist" if act_idx == 2 else "protagonist"  # as in build_hls_stream
+                filter_complex = _compute_91_spatial_filter(self.output_dir, role)
                 cmd = [
                     ffmpeg_bin, "-y", "-loglevel", "error",
                     *video_args,
@@ -426,6 +432,7 @@ class RollingHlsBroadcaster:
                     "-t", str(self.segment_sec),
                     "-c:v", "libx264", "-pix_fmt", "yuv420p",
                     "-c:a", "eac3", "-b:a", "640k",
+                    *clock_args,
                     seg_path,
                 ]
             else:
@@ -437,6 +444,7 @@ class RollingHlsBroadcaster:
                     "-t", str(self.segment_sec),
                     "-c:v", "libx264", "-pix_fmt", "yuv420p",
                     "-c:a", "eac3", "-b:a", "640k", "-shortest",
+                    *clock_args,
                     seg_path,
                 ]
             subprocess.run(cmd, check=False)
